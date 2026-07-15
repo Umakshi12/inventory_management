@@ -1,0 +1,48 @@
+{
+  "name": "Update Stock Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "update-stock",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-update-stock",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 250, 300 ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE inventory SET quantity = quantity + {{$json.query.amount}} WHERE product_id = {{$json.query.product_id}} RETURNING *;"
+      },
+      "id": "postgres-update-stock",
+      "name": "Postgres: Update Stock",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [ 450, 300 ],
+      "credentials": {
+        "postgres": {
+          "id": "1",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Update Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

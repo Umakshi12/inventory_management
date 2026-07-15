@@ -1,0 +1,92 @@
+{
+  "name": "Low Stock Alert Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [ { "field": "cronExpression", "expression": "0 9 * * *" } ]
+        }
+      },
+      "id": "cron-daily",
+      "name": "Cron",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [ 250, 300 ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT p.name, i.quantity, i.min_threshold FROM products p JOIN inventory i ON p.id = i.product_id WHERE i.quantity <= i.min_threshold;"
+      },
+      "id": "postgres-check-stock",
+      "name": "Postgres: Check Low Stock",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [ 450, 300 ],
+      "credentials": {
+        "postgres": {
+          "id": "1",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [ { "value1": "={{$json.name != null}}", "value2": true } ]
+        }
+      },
+      "id": "if-results-found",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [ 650, 300 ]
+    },
+    {
+      "parameters": {
+        "text": "=ALERT: The product {{$json.name}} has low stock! Quantity: {{$json.quantity}} (Threshold: {{$json.min_threshold}})"
+      },
+      "id": "slack-alert",
+      "name": "Slack: Send Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [ 850, 280 ]
+    }
+  ],
+  "connections": {
+    "Cron": {
+      "main": [
+        [
+          {
+            "node": "Postgres: Check Low Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres: Check Low Stock": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Slack: Send Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}
